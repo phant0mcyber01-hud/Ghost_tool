@@ -1,4 +1,4 @@
-"""Application entry point supporting GUI mode and --demo / --headless CLI flags."""
+"""Ghost Tool entry point supporting Zenmap-style TUI (default), Rich CLI scan, PySide6 GUI, and headless mode."""
 
 from __future__ import annotations
 
@@ -7,33 +7,62 @@ import json
 import sys
 
 from nsm.core.config import AppConfig
+from nsm.scanner.profiles import SCAN_PROFILES
 from nsm.service.monitor_service import MonitorService
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="ghost-tool",
-        description="Ghost Tool — Personal Linux Network Security Monitor",
+        description="Ghost Tool — Zenmap-Grade Terminal Defensive Scanner & Personal Linux NSM",
     )
     parser.add_argument(
         "--demo",
         action="store_true",
-        help="Start in offline Demo Mode with simulated network telemetry.",
+        help="Run in offline Demo Mode (simulated Ghost squad topology & telemetry).",
+    )
+    parser.add_argument(
+        "--gui",
+        action="store_true",
+        help="Launch the PySide6 desktop GUI instead of the terminal Zenmap TUI.",
+    )
+    parser.add_argument(
+        "--scan",
+        metavar="TARGET",
+        default="",
+        help="Run a direct Zenmap-styled terminal scan against TARGET (e.g. 127.0.0.1 or 192.168.1.0/24).",
+    )
+    parser.add_argument(
+        "--profile",
+        choices=list(SCAN_PROFILES.keys()),
+        default="quick",
+        help="Scan profile for --scan or initial TUI selection (default: quick).",
+    )
+    parser.add_argument(
+        "--nmap",
+        action="store_true",
+        help="Use installed nmap binary (XML output) enriched with Ghost Risk Engine.",
+    )
+    parser.add_argument(
+        "--export",
+        metavar="PATH",
+        default="",
+        help="Export --scan results to a JSON file.",
     )
     parser.add_argument(
         "--headless",
         action="store_true",
-        help="Run a single poll cycle in headless mode and print JSON summary.",
+        help="Run a single NSM poll cycle in headless mode and print JSON summary.",
     )
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    config = AppConfig(demo_mode=args.demo)
-    service = MonitorService(config=config)
 
     if args.headless:
+        config = AppConfig(demo_mode=args.demo)
+        service = MonitorService(config=config)
         try:
             snap = service.poll_once()
             print(
@@ -53,14 +82,40 @@ def main(argv: list[str] | None = None) -> int:
         finally:
             service.close()
 
-    from PySide6.QtWidgets import QApplication
-    from nsm.ui.main_window import MainWindow
+    if args.scan:
+        from nsm.tui.rich_cli import run_rich_scan
 
-    app = QApplication(sys.argv)
-    app.setApplicationName("Ghost Tool")
-    window = MainWindow(service)
-    window.show()
-    return app.exec()
+        profile = "demo" if args.demo else args.profile
+        return run_rich_scan(
+            args.scan,
+            profile_id=profile,
+            use_nmap=args.nmap,
+            export_json=args.export,
+        )
+
+    if args.gui:
+        from PySide6.QtWidgets import QApplication
+        from nsm.ui.main_window import MainWindow
+
+        config = AppConfig(demo_mode=args.demo)
+        service = MonitorService(config=config)
+        app = QApplication(sys.argv)
+        app.setApplicationName("Ghost Tool")
+        window = MainWindow(service)
+        window.show()
+        return app.exec()
+
+    # Default: Zenmap-style interactive Terminal UI (Textual if available, Rich fallback otherwise)
+    try:
+        from nsm.tui.app import run_tui
+
+        return run_tui(demo_mode=args.demo)
+    except ImportError:
+        from nsm.tui.rich_cli import run_rich_scan
+
+        profile = "demo" if args.demo else args.profile
+        target = "192.168.1.0/24" if args.demo else "127.0.0.1"
+        return run_rich_scan(target, profile_id=profile, use_nmap=args.nmap)
 
 
 if __name__ == "__main__":

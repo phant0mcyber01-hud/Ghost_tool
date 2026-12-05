@@ -61,14 +61,17 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 
-# Обычный запуск GUI
-nsm
+# Интерактивная Zenmap-подобная оболочка прямо в терминале (TUI)
+ghost-tool
 
-# Запуск в автономном Demo Mode (без реальной сети)
-nsm --demo
+# Терминальная оболочка в Demo Recon режиме (офлайн-топология отряда Ghosts)
+ghost-tool --demo
 
-# Быстрая консольная проверка одного цикла опроса
-nsm --demo --headless
+# Быстрый консольный скан с таблицей рисков и ASCII-топологией
+ghost-tool --scan 127.0.0.1 --profile local_audit
+
+# Классический PySide6 Desktop GUI (опционально)
+ghost-tool --gui --demo
 
 # Автотесты
 pytest -v

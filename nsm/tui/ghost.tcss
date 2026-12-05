@@ -1,0 +1,182 @@
+/* Ghost Tool — Ghostly White Smoke Tactical TUI Theme (Zenmap Layout) */
+
+Screen {
+    background: #090b0e;
+    color: #e8eef2;
+}
+
+#ghost-banner {
+    height: 3;
+    background: #12161d;
+    border-bottom: solid #2a3340;
+    padding: 0 2;
+    content-align: left middle;
+}
+
+#banner-title {
+    color: #f8fafc;
+    text-style: bold;
+    width: 1fr;
+}
+
+#banner-tag {
+    color: #94a3b8;
+    width: auto;
+}
+
+#toolbar-row {
+    height: 3;
+    background: #0e1218;
+    padding: 0 1;
+    align: left middle;
+}
+
+#toolbar-row Label {
+    color: #94a3b8;
+    padding: 0 1;
+    width: auto;
+}
+
+#target-input {
+    width: 28;
+    background: #141922;
+    border: tall #334155;
+    color: #f8fafc;
+}
+
+#target-input:focus {
+    border: tall #e2e8f0;
+}
+
+#profile-select {
+    width: 30;
+    background: #141922;
+    border: tall #334155;
+    color: #f8fafc;
+}
+
+#scan-btn {
+    margin-left: 1;
+    background: #1e293b;
+    color: #f8fafc;
+    border: tall #cbd5e1;
+    text-style: bold;
+}
+
+#scan-btn:hover {
+    background: #334155;
+    color: #ffffff;
+}
+
+#export-btn {
+    margin-left: 1;
+    background: #141922;
+    color: #cbd5e1;
+    border: tall #475569;
+}
+
+#cmd-row {
+    height: 2;
+    background: #0c1015;
+    border-bottom: solid #1f2937;
+    padding: 0 2;
+    align: left middle;
+}
+
+#cmd-label {
+    color: #64748b;
+    width: 10;
+}
+
+#cmd-preview {
+    color: #cbd5e1;
+    width: 1fr;
+}
+
+#main-split {
+    height: 1fr;
+}
+
+#hosts-pane {
+    width: 34;
+    background: #0d1117;
+    border-right: solid #242e3c;
+    padding: 1;
+}
+
+#hosts-title {
+    color: #e2e8f0;
+    text-style: bold;
+    padding-bottom: 1;
+    border-bottom: solid #1e293b;
+}
+
+#hosts-list {
+    background: #0d1117;
+    height: 1fr;
+}
+
+ListItem {
+    padding: 0 1;
+    color: #cbd5e1;
+}
+
+ListItem.--highlight {
+    background: #1e293b;
+    color: #ffffff;
+    text-style: bold;
+}
+
+#workspace-pane {
+    width: 1fr;
+    background: #0a0d11;
+    padding: 0 1;
+}
+
+TabbedContent {
+    height: 1fr;
+}
+
+ContentSwitcher {
+    height: 1fr;
+}
+
+Tabs {
+    background: #0e1218;
+}
+
+Tab {
+    color: #94a3b8;
+}
+
+Tab.-active {
+    color: #ffffff;
+    background: #1a222d;
+    text-style: bold;
+}
+
+#scan-log {
+    background: #0c1015;
+    border: solid #1f2937;
+    height: 1fr;
+    padding: 0 1;
+}
+
+#ports-table, #nsm-alerts-table {
+    background: #0c1015;
+    border: solid #1f2937;
+    height: 1fr;
+}
+
+#topology-view, #host-details-view, #nsm-summary-view {
+    background: #0c1015;
+    border: solid #1f2937;
+    padding: 1 2;
+    height: 1fr;
+    color: #e2e8f0;
+}
+
+Footer {
+    background: #11151c;
+    color: #94a3b8;
+}
