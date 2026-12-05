@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "network-security-monitor"
+version = "1.0.0"
+description = "Personal local-first Network Security Monitor (NSM) for Linux"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "psutil>=5.9.0",
+    "PySide6>=6.6.0",
+    "pyqtgraph>=0.13.3",
+    "fpdf2>=2.7.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[project.scripts]
+ghost-tool = "nsm.main:main"
+nsm = "nsm.main:main"
+
+[tool.setuptools.packages.find]
+include = ["nsm*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

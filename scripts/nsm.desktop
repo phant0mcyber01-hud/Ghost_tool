@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Ghost Tool
+Comment=Ghost Tool — Personal Local-First Network Security Monitor for Linux
+Exec=@EXEC@
+Icon=security-high
+Terminal=false
+Categories=System;Security;Monitor;
+StartupNotify=true
