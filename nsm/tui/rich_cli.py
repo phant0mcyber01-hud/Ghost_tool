@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
-import json
 from pathlib import Path
 
 from rich import box
@@ -12,14 +10,18 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
+from nsm.core.config import AppConfig
 from nsm.core.models import Severity
 from nsm.scanner.engine import (
     GhostScanner,
     ScanResult,
-    build_command_preview,
+    diff_scan_payloads,
+    export_scan_dossier,
     render_topology_ascii,
 )
+from nsm.scanner.inspector import detect_local_lan_target
 from nsm.scanner.profiles import SCAN_PROFILES
+from nsm.storage.database import LocalDatabase
 
 GHOST_BANNER = r"""
    ██████╗ ██╗  ██╗ ██████╗ ███████╗████████╗    ████████╗ ██████╗  ██████╗ ██╗
@@ -39,11 +41,14 @@ RISK_STYLES = {
 }
 
 
-def render_scan_result(result: ScanResult, console: Console | None = None) -> None:
+def render_scan_result(
+    result: ScanResult,
+    console: Console | None = None,
+    diff_info: dict | None = None,
+) -> None:
     """Render a full Zenmap-style terminal dashboard for a completed ScanResult."""
     c = console or Console()
 
-    # Header banner
     header_text = Text(GHOST_BANNER.strip("\n"), style="bold grey93")
     c.print(
         Panel(
@@ -56,7 +61,6 @@ def render_scan_result(result: ScanResult, console: Console | None = None) -> No
         )
     )
 
-    # Zenmap-style Command & Summary Bar
     meta = Table.grid(expand=True)
     meta.add_column(style="grey62", width=12)
     meta.add_column(style="bold grey93")
@@ -72,9 +76,8 @@ def render_scan_result(result: ScanResult, console: Console | None = None) -> No
     )
     c.print(Panel(meta, border_style="grey42", box=box.ROUNDED, title="[grey85]Scan Profile[/]"))
 
-    # Hosts & Ports Table
     ports_table = Table(
-        title="[bold white]Ports / Hosts & Defensive Risk Audit[/]",
+        title="[bold white]Ports / Hosts, TLS/HTTP Inspection & Defensive Risk Audit[/]",
         box=box.SIMPLE_HEAVY,
         border_style="grey42",
         header_style="bold grey93",
@@ -82,9 +85,9 @@ def render_scan_result(result: ScanResult, console: Console | None = None) -> No
     )
     ports_table.add_column("Host", style="bold white")
     ports_table.add_column("Score", justify="center", width=8)
-    ports_table.add_column("Port", justify="right", style="sky_blue2", width=7)
+    ports_table.add_column("Port", justify="right", style="sky_blue2", width=8)
     ports_table.add_column("Service", style="grey89", width=15)
-    ports_table.add_column("Banner / Version", style="grey70")
+    ports_table.add_column("Banner / TLS / HTTP", style="grey70")
     ports_table.add_column("Risk", justify="center", width=10)
     ports_table.add_column("Hardening Hint", style="grey78")
 
@@ -111,7 +114,6 @@ def render_scan_result(result: ScanResult, console: Console | None = None) -> No
 
     c.print(ports_table)
 
-    # Topology Panel
     c.print(
         Panel(
             render_topology_ascii(result),
@@ -122,29 +124,77 @@ def render_scan_result(result: ScanResult, console: Console | None = None) -> No
         )
     )
 
+    if diff_info is not None:
+        diff_lines: list[str] = []
+        if not diff_info["has_changes"]:
+            diff_lines.append("[bold green3]✓ No surface changes compared to previous scan of this target.[/]")
+        else:
+            for ip in diff_info["new_hosts"]:
+                diff_lines.append(f"[sky_blue2]+ NEW HOST:[/] {ip}")
+            for hc in diff_info["host_changes"]:
+                diff_lines.append(
+                    f"[bold white]{hc['ip']}[/] Score {hc['prev_score']} → {hc['curr_score']} ({hc['score_delta']:+d})"
+                )
+                for op in hc["opened"]:
+                    diff_lines.append(f"  [bold red1]+ OPENED {op['port']}/{op['protocol']}[/] ({op['service']})")
+                for cp in hc["closed"]:
+                    diff_lines.append(f"  [green3]- CLOSED {cp['port']}/{cp['protocol']}[/] ({cp['service']})")
+        c.print(
+            Panel(
+                "\n".join(diff_lines),
+                title="[bold white]Zenmap Scan Diff (vs Previous Scan)[/]",
+                border_style="grey42",
+                box=box.ROUNDED,
+            )
+        )
+
 
 def run_rich_scan(
     target: str,
     profile_id: str = "quick",
     *,
     use_nmap: bool = False,
-    export_json: str = "",
+    export_dir: str = "",
 ) -> int:
     """Execute a scan and render the Zenmap-style Rich dashboard in the terminal."""
     console = Console()
+    resolved_target = target.strip()
+    if resolved_target.lower() in ("lan", "auto"):
+        local_ip, resolved_target = detect_local_lan_target()
+        console.print(f"[grey62]Auto-detected LAN interface {local_ip} → scanning[/] [sky_blue2]{resolved_target}[/]")
+
     scanner = GhostScanner()
     console.print(
         f"[bold grey93]◈ Ghost Tool[/] [grey62]launching[/] "
         f"[bold white]{SCAN_PROFILES.get(profile_id, SCAN_PROFILES['quick']).name}[/] "
-        f"[grey62]on[/] [sky_blue2]{target}[/]..."
+        f"[grey62]on[/] [sky_blue2]{resolved_target}[/]..."
     )
     result = scanner.scan_sync(
-        target, profile_id, use_nmap_if_available=use_nmap
+        resolved_target, profile_id, use_nmap_if_available=use_nmap
     )
-    render_scan_result(result, console=console)
 
-    if export_json:
-        out = Path(export_json)
-        out.write_text(json.dumps(result.to_dict(), indent=2, ensure_ascii=False), encoding="utf-8")
-        console.print(f"[sky_blue2]Saved scan report to {out}[/]")
+    diff_info = None
+    try:
+        db = LocalDatabase(AppConfig().db_path)
+        try:
+            db.save_scan_history(result.to_dict())
+            hist = db.get_scan_history(target=result.target, limit=2)
+            if len(hist) >= 2:
+                diff_info = diff_scan_payloads(hist[1]["payload"], hist[0]["payload"])
+        finally:
+            db.close()
+    except OSError:
+        pass
+
+    render_scan_result(result, console=console, diff_info=diff_info)
+
+    if export_dir:
+        out_target = Path(export_dir)
+        if out_target.suffix.lower() in (".json", ".csv", ".md"):
+            paths = export_scan_dossier(result, out_target.parent, base_name=out_target.stem)
+        else:
+            paths = export_scan_dossier(result, out_target)
+        console.print(
+            f"[sky_blue2]Exported dossier: {paths['json'].name}, {paths['csv'].name}, {paths['md'].name}[/]"
+        )
     return 0

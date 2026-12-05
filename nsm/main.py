@@ -30,7 +30,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--scan",
         metavar="TARGET",
         default="",
-        help="Run a direct Zenmap-styled terminal scan against TARGET (e.g. 127.0.0.1 or 192.168.1.0/24).",
+        help="Run a direct Zenmap-styled terminal scan against TARGET (or 'lan' for auto-detected /24 subnet).",
+    )
+    parser.add_argument(
+        "--lan",
+        action="store_true",
+        help="Auto-detect your active local /24 subnet as the initial scan target.",
     )
     parser.add_argument(
         "--profile",
@@ -90,7 +95,7 @@ def main(argv: list[str] | None = None) -> int:
             args.scan,
             profile_id=profile,
             use_nmap=args.nmap,
-            export_json=args.export,
+            export_dir=args.export,
         )
 
     if args.gui:
@@ -106,16 +111,22 @@ def main(argv: list[str] | None = None) -> int:
         return app.exec()
 
     # Default: Zenmap-style interactive Terminal UI (Textual if available, Rich fallback otherwise)
+    initial_target = "127.0.0.1"
+    if args.lan:
+        from nsm.scanner.inspector import detect_local_lan_target
+
+        _, initial_target = detect_local_lan_target()
+
     try:
         from nsm.tui.app import run_tui
 
-        return run_tui(demo_mode=args.demo)
+        return run_tui(demo_mode=args.demo, target=initial_target)
     except ImportError:
         from nsm.tui.rich_cli import run_rich_scan
 
         profile = "demo" if args.demo else args.profile
-        target = "192.168.1.0/24" if args.demo else "127.0.0.1"
-        return run_rich_scan(target, profile_id=profile, use_nmap=args.nmap)
+        target = "192.168.1.0/24" if args.demo else initial_target
+        return run_rich_scan(target, profile_id=profile, use_nmap=args.nmap, export_dir=args.export)
 
 
 if __name__ == "__main__":

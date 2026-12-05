@@ -1,4 +1,4 @@
-/* Ghost Tool — Ghostly White Smoke Tactical TUI Theme (Zenmap Layout) */
+/* Ghost Tool — Ghostly White Smoke Tactical TUI Theme (Enhanced Zenmap Layout) */
 
 Screen {
     background: #090b0e;
@@ -7,10 +7,10 @@ Screen {
 
 #ghost-banner {
     height: 3;
-    background: #12161d;
-    border-bottom: solid #2a3340;
+    background: #11161f;
+    border-bottom: solid #2a3444;
     padding: 0 2;
-    content-align: left middle;
+    align: left middle;
 }
 
 #banner-title {
@@ -24,9 +24,27 @@ Screen {
     width: auto;
 }
 
+#kpi-strip {
+    height: 2;
+    background: #0d1117;
+    border-bottom: solid #1e2633;
+    padding: 0 2;
+    align: left middle;
+}
+
+#kpi-metrics {
+    color: #cbd5e1;
+    width: 1fr;
+}
+
+#kpi-sparkline {
+    color: #e2e8f0;
+    width: auto;
+}
+
 #toolbar-row {
     height: 3;
-    background: #0e1218;
+    background: #0f141c;
     padding: 0 1;
     align: left middle;
 }
@@ -38,28 +56,37 @@ Screen {
 }
 
 #target-input {
-    width: 28;
-    background: #141922;
+    width: 26;
+    background: #141a24;
     border: tall #334155;
     color: #f8fafc;
 }
 
-#target-input:focus {
+#target-input:focus, #ports-filter-input:focus {
     border: tall #e2e8f0;
 }
 
+#lan-btn {
+    margin-left: 1;
+    min-width: 12;
+    background: #141a24;
+    color: #cbd5e1;
+    border: tall #475569;
+}
+
 #profile-select {
-    width: 30;
-    background: #141922;
+    width: 29;
+    background: #141a24;
     border: tall #334155;
     color: #f8fafc;
 }
 
 #scan-btn {
     margin-left: 1;
+    min-width: 13;
     background: #1e293b;
     color: #f8fafc;
-    border: tall #cbd5e1;
+    border: tall #e2e8f0;
     text-style: bold;
 }
 
@@ -70,14 +97,15 @@ Screen {
 
 #export-btn {
     margin-left: 1;
-    background: #141922;
+    min-width: 14;
+    background: #141a24;
     color: #cbd5e1;
     border: tall #475569;
 }
 
 #cmd-row {
     height: 2;
-    background: #0c1015;
+    background: #0b0f14;
     border-bottom: solid #1f2937;
     padding: 0 2;
     align: left middle;
@@ -98,10 +126,30 @@ Screen {
 }
 
 #hosts-pane {
-    width: 34;
+    width: 35;
     background: #0d1117;
     border-right: solid #242e3c;
     padding: 1;
+}
+
+#sidebar-mode-row {
+    height: 3;
+    margin-bottom: 1;
+}
+
+#mode-hosts-btn, #mode-services-btn {
+    width: 1fr;
+    min-width: 10;
+    background: #121720;
+    color: #94a3b8;
+    border: tall #293445;
+}
+
+#mode-hosts-btn.-active-mode, #mode-services-btn.-active-mode {
+    background: #1e293b;
+    color: #f8fafc;
+    border: tall #cbd5e1;
+    text-style: bold;
 }
 
 #hosts-title {
@@ -155,6 +203,26 @@ Tab.-active {
     text-style: bold;
 }
 
+#ports-toolbar, #alerts-toolbar {
+    height: 3;
+    padding: 0 0 0 0;
+    align: left middle;
+}
+
+#ports-filter-input {
+    width: 1fr;
+    background: #141a24;
+    border: tall #334155;
+    color: #f8fafc;
+}
+
+#alerts-toolbar Button {
+    margin-right: 1;
+    background: #141a24;
+    color: #e2e8f0;
+    border: tall #3b4758;
+}
+
 #scan-log {
     background: #0c1015;
     border: solid #1f2937;
@@ -162,18 +230,19 @@ Tab.-active {
     padding: 0 1;
 }
 
-#ports-table, #nsm-alerts-table {
+#ports-table, #conns-table, #nsm-alerts-table {
     background: #0c1015;
     border: solid #1f2937;
     height: 1fr;
 }
 
-#topology-view, #host-details-view, #nsm-summary-view {
+#topology-view, #host-details-view, #diff-view {
     background: #0c1015;
     border: solid #1f2937;
     padding: 1 2;
     height: 1fr;
     color: #e2e8f0;
+    overflow-y: auto;
 }
 
 Footer {

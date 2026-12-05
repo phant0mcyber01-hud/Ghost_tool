@@ -4,17 +4,25 @@ from __future__ import annotations
 
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
+import csv
 from dataclasses import dataclass, field
 import ipaddress
 import json
+from pathlib import Path
 import shutil
 import socket
 import subprocess
 import time
-from typing import Callable
+from typing import Any, Callable
 import xml.etree.ElementTree as ET
 
 from nsm.core.models import Severity, utc_now_iso
+from nsm.scanner.inspector import (
+    HTTP_PORTS,
+    TLS_PORTS,
+    inspect_http_endpoint,
+    inspect_tls_socket,
+)
 from nsm.scanner.profiles import (
     SCAN_PROFILES,
     ScanProfile,
@@ -471,24 +479,48 @@ class GhostScanner:
 
         latency_ms = (time.monotonic() - t0) * 1000.0
         banner = ""
-        try:
-            sock.settimeout(0.35)
-            if grab_banner:
-                if port in (80, 8000, 8080, 3000, 5000, 8888, 9200):
-                    sock.sendall(f"HEAD / HTTP/1.0\r\nHost: {ip}\r\n\r\n".encode("ascii"))
-                data = sock.recv(256)
-                if data:
-                    first_line = data.decode("utf-8", errors="replace").splitlines()[0]
-                    banner = first_line.strip()[:80]
-        except (OSError, IndexError):
-            pass
-        finally:
+        svc, risk, hint = get_port_intelligence(port)
+
+        if grab_banner and (port in HTTP_PORTS or port in TLS_PORTS):
             try:
                 sock.close()
             except OSError:
                 pass
+            use_tls = port in TLS_PORTS
+            if port in HTTP_PORTS:
+                info = inspect_http_endpoint(
+                    ip, port, use_tls=use_tls, timeout_sec=max(0.5, timeout_sec)
+                )
+                banner = info.banner_summary
+                if info.risk_override is not None and info.risk_override.rank > risk.rank:
+                    risk = info.risk_override
+                if info.extra_hint:
+                    hint = f"{hint} {info.extra_hint}".strip()
+            else:
+                tls_str, tls_risk, tls_hint = inspect_tls_socket(
+                    ip, port, timeout_sec=max(0.5, timeout_sec)
+                )
+                banner = tls_str
+                if tls_risk is not None and tls_risk.rank > risk.rank:
+                    risk = tls_risk
+                if tls_hint:
+                    hint = f"{hint} {tls_hint}".strip()
+        else:
+            try:
+                sock.settimeout(0.35)
+                if grab_banner:
+                    data = sock.recv(256)
+                    if data:
+                        first_line = data.decode("utf-8", errors="replace").splitlines()[0]
+                        banner = first_line.strip()[:80]
+            except (OSError, IndexError):
+                pass
+            finally:
+                try:
+                    sock.close()
+                except OSError:
+                    pass
 
-        svc, risk, hint = get_port_intelligence(port)
         return PortFinding(
             port=port,
             protocol="TCP",
@@ -499,3 +531,112 @@ class GhostScanner:
             risk=risk,
             remediation=hint,
         )
+
+
+def diff_scan_payloads(prev: dict[str, Any], curr: dict[str, Any]) -> dict[str, Any]:
+    """Compare two ScanResult dictionaries and compute added/removed hosts, ports, and score deltas."""
+    prev_hosts = {h["ip"]: h for h in prev.get("hosts", [])}
+    curr_hosts = {h["ip"]: h for h in curr.get("hosts", [])}
+
+    new_hosts = sorted(set(curr_hosts) - set(prev_hosts))
+    gone_hosts = sorted(set(prev_hosts) - set(curr_hosts))
+    port_changes: list[dict[str, Any]] = []
+
+    for ip in sorted(set(prev_hosts) & set(curr_hosts)):
+        ph = prev_hosts[ip]
+        ch = curr_hosts[ip]
+        p_ports = {(p["port"], p["protocol"]): p for p in ph.get("ports", [])}
+        c_ports = {(p["port"], p["protocol"]): p for p in ch.get("ports", [])}
+
+        opened = [c_ports[k] for k in sorted(set(c_ports) - set(p_ports))]
+        closed = [p_ports[k] for k in sorted(set(p_ports) - set(c_ports))]
+        score_delta = int(ch.get("security_score", 100)) - int(ph.get("security_score", 100))
+
+        if opened or closed or score_delta != 0:
+            port_changes.append(
+                {
+                    "ip": ip,
+                    "hostname": ch.get("hostname") or ph.get("hostname") or "",
+                    "opened": opened,
+                    "closed": closed,
+                    "prev_score": ph.get("security_score", 100),
+                    "curr_score": ch.get("security_score", 100),
+                    "score_delta": score_delta,
+                }
+            )
+
+    return {
+        "target": curr.get("target", ""),
+        "prev_time": prev.get("finished_at", ""),
+        "curr_time": curr.get("finished_at", ""),
+        "new_hosts": new_hosts,
+        "gone_hosts": gone_hosts,
+        "host_changes": port_changes,
+        "has_changes": bool(new_hosts or gone_hosts or port_changes),
+    }
+
+
+def export_scan_dossier(
+    result: ScanResult,
+    out_dir: str | Path,
+    base_name: str = "",
+) -> dict[str, Path]:
+    """Export a completed ScanResult into JSON, CSV, and Markdown security dossier files."""
+    folder = Path(out_dir)
+    folder.mkdir(parents=True, exist_ok=True)
+    stem = base_name or f"ghost_scan_{result.profile_id}"
+
+    json_path = folder / f"{stem}.json"
+    csv_path = folder / f"{stem}.csv"
+    md_path = folder / f"{stem}.md"
+
+    payload = result.to_dict()
+    json_path.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+
+    with csv_path.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(
+            ["ip", "hostname", "security_score", "port", "protocol", "service", "risk", "banner", "remediation"]
+        )
+        for h in result.hosts:
+            if not h.ports:
+                writer.writerow([h.ip, h.hostname, h.security_score, "", "", "none", "INFO", "", ""])
+            for p in h.ports:
+                writer.writerow(
+                    [h.ip, h.hostname, h.security_score, p.port, p.protocol, p.service, p.risk.value, p.banner, p.remediation]
+                )
+
+    md_lines = [
+        f"# Ghost Tool — Defensive Scan Dossier (`{result.target}`)",
+        "",
+        f"- **Profile:** {result.profile_name} (`{result.profile_id}`)",
+        f"- **Engine:** {result.engine_used}",
+        f"- **Command:** `{result.command_display}`",
+        f"- **Finished:** `{result.finished_at}` ({result.duration_sec:.2f}s)",
+        f"- **Discovered:** {len(result.hosts)} host(s), {result.total_open_ports} open port(s)",
+        "",
+        "## Network Topology",
+        "```text",
+        render_topology_ascii(result),
+        "```",
+        "",
+        "## Host Security Posture & Open Ports",
+    ]
+    for h in result.hosts:
+        title = f"{h.hostname} (`{h.ip}`)" if h.hostname else f"`{h.ip}`"
+        md_lines.append(f"### {title} — Score: **{h.security_score}/100** (Highest Risk: `{h.highest_risk.value}`)")
+        if not h.ports:
+            md_lines.append("- No exposed ports detected.")
+        else:
+            md_lines.append("| Port | Service | Risk | Banner / TLS / HTTP | Hardening Recommendation |")
+            md_lines.append("|---:|---|---|---|---|")
+            for p in h.ports:
+                md_lines.append(
+                    f"| `{p.port}/{p.protocol.lower()}` | {p.service} | **{p.risk.value}** | {p.banner or '-'} | {p.remediation} |"
+                )
+        md_lines.append("")
+
+    md_path.write_text("\n".join(md_lines), encoding="utf-8")
+    return {"json": json_path, "csv": csv_path, "md": md_path}

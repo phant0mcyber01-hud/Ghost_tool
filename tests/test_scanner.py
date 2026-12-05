@@ -9,10 +9,14 @@ from nsm.core.models import Severity
 from nsm.scanner.engine import (
     GhostScanner,
     build_command_preview,
+    diff_scan_payloads,
     expand_targets,
+    export_scan_dossier,
     parse_nmap_xml,
     render_topology_ascii,
 )
+from nsm.scanner.inspector import detect_local_lan_target
+from nsm.storage.database import LocalDatabase
 from nsm.tui.rich_cli import render_scan_result
 
 
@@ -41,7 +45,7 @@ def test_demo_recon_and_rich_render() -> None:
     console = Console(file=buf, force_terminal=False, width=120)
     render_scan_result(result, console=console)
     output = buf.getvalue()
-    assert "Ports / Hosts & Defensive Risk Audit" in output
+    assert "Ports / Hosts, TLS/HTTP Inspection & Defensive Risk Audit" in output
     assert "Network Topology" in output
 
 
@@ -76,3 +80,52 @@ def test_target_expansion_and_command_preview() -> None:
     ips = expand_targets("192.168.1.0/30")
     assert ips == ["192.168.1.1", "192.168.1.2"]
     assert "ghost-scan" in build_command_preview("127.0.0.1", "quick", prefer_nmap=False)
+
+
+def test_scan_diff_history_and_dossier_export(tmp_path) -> None:
+    scanner = GhostScanner()
+    res1 = scanner.scan_sync("192.168.1.0/24", "demo")
+    p1 = res1.to_dict()
+
+    # Simulate a second scan where port 23 on keegan-relay was closed and port 9090 opened
+    p2 = res1.to_dict()
+    for h in p2["hosts"]:
+        if h["hostname"] == "keegan-relay.local":
+            h["ports"] = [p for p in h["ports"] if p["port"] != 23]
+            h["ports"].append(
+                {
+                    "port": 9090,
+                    "protocol": "TCP",
+                    "state": "open",
+                    "service": "prometheus",
+                    "banner": "",
+                    "risk": "LOW",
+                    "remediation": "Restrict metrics.",
+                }
+            )
+            h["security_score"] = 60
+
+    diff = diff_scan_payloads(p1, p2)
+    assert diff["has_changes"] is True
+    keegan_diff = next(c for c in diff["host_changes"] if c["hostname"] == "keegan-relay.local")
+    assert any(op["port"] == 9090 for op in keegan_diff["opened"])
+    assert any(cp["port"] == 23 for cp in keegan_diff["closed"])
+
+    db = LocalDatabase(tmp_path / "hist.db")
+    try:
+        db.save_scan_history(p1)
+        db.save_scan_history(p2)
+        hist = db.get_scan_history(target="192.168.1.0/24")
+        assert len(hist) == 2
+    finally:
+        db.close()
+
+    exported = export_scan_dossier(res1, tmp_path / "exports")
+    assert exported["json"].exists()
+    assert exported["csv"].exists()
+    assert exported["md"].exists()
+    assert "Network Topology" in exported["md"].read_text(encoding="utf-8")
+
+    local_ip, cidr = detect_local_lan_target()
+    assert local_ip
+    assert cidr

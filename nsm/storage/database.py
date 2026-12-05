@@ -115,6 +115,19 @@ class LocalDatabase:
                     value TEXT NOT NULL,
                     updated_at TEXT NOT NULL
                 );
+
+                CREATE TABLE IF NOT EXISTS scan_history (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    timestamp TEXT NOT NULL,
+                    target TEXT NOT NULL,
+                    profile_id TEXT NOT NULL,
+                    profile_name TEXT NOT NULL,
+                    hosts_count INTEGER NOT NULL,
+                    open_ports_count INTEGER NOT NULL,
+                    payload_json TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_scan_history_target_ts
+                    ON scan_history(target, timestamp DESC);
                 """
             )
 
@@ -404,6 +417,63 @@ class LocalDatabase:
             updated_at=r["updated_at"],
         )
 
+    # --- Scan History ---
+
+    def save_scan_history(self, scan_dict: dict[str, Any]) -> int:
+        hosts = scan_dict.get("hosts", [])
+        open_ports = sum(len(h.get("ports", [])) for h in hosts)
+        with self._lock:
+            cur = self._conn.execute(
+                """
+                INSERT INTO scan_history (
+                    timestamp, target, profile_id, profile_name,
+                    hosts_count, open_ports_count, payload_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    scan_dict.get("finished_at") or utc_now_iso(),
+                    scan_dict.get("target", ""),
+                    scan_dict.get("profile_id", "quick"),
+                    scan_dict.get("profile_name", ""),
+                    len(hosts),
+                    open_ports,
+                    json.dumps(scan_dict, ensure_ascii=False),
+                ),
+            )
+            return int(cur.lastrowid or 0)
+
+    def get_scan_history(
+        self, target: str | None = None, limit: int = 25
+    ) -> list[dict[str, Any]]:
+        with self._lock:
+            if target:
+                rows = self._conn.execute(
+                    """
+                    SELECT * FROM scan_history
+                    WHERE target = ?
+                    ORDER BY id DESC LIMIT ?
+                    """,
+                    (target, limit),
+                ).fetchall()
+            else:
+                rows = self._conn.execute(
+                    "SELECT * FROM scan_history ORDER BY id DESC LIMIT ?",
+                    (limit,),
+                ).fetchall()
+            return [
+                {
+                    "id": r["id"],
+                    "timestamp": r["timestamp"],
+                    "target": r["target"],
+                    "profile_id": r["profile_id"],
+                    "profile_name": r["profile_name"],
+                    "hosts_count": r["hosts_count"],
+                    "open_ports_count": r["open_ports_count"],
+                    "payload": json.loads(r["payload_json"]),
+                }
+                for r in rows
+            ]
+
     # --- Settings ---
 
     def save_config(self, config: AppConfig) -> None:
@@ -450,7 +520,11 @@ class LocalDatabase:
                     "DELETE FROM security_events WHERE status != 'NEW' AND timestamp < ?",
                     (cutoff,),
                 )
-                deleted = c1.rowcount + c2.rowcount + c3.rowcount
+                c4 = self._conn.execute(
+                    "DELETE FROM scan_history WHERE timestamp < ?",
+                    (cutoff,),
+                )
+                deleted = c1.rowcount + c2.rowcount + c3.rowcount + c4.rowcount
                 self._conn.execute("COMMIT")
             except Exception:
                 self._conn.execute("ROLLBACK")
@@ -466,6 +540,7 @@ class LocalDatabase:
                 self._conn.execute("DELETE FROM connections")
                 self._conn.execute("DELETE FROM devices")
                 self._conn.execute("DELETE FROM security_events")
+                self._conn.execute("DELETE FROM scan_history")
                 self._conn.execute("COMMIT")
             except Exception:
                 self._conn.execute("ROLLBACK")
