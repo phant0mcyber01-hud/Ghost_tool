@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 220" width="960" height="220" role="img" aria-label="Ghost Tool">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090B0E"/>
+      <stop offset="55%" stop-color="#11161F"/>
+      <stop offset="100%" stop-color="#0A0D12"/>
+    </linearGradient>
+    <radialGradient id="smoke1" cx="28%" cy="35%" r="48%">
+      <stop offset="0%" stop-color="#E8EEF2" stop-opacity="0.16"/>
+      <stop offset="55%" stop-color="#94A3B8" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#090B0E" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="smoke2" cx="76%" cy="62%" r="45%">
+      <stop offset="0%" stop-color="#E2E8F0" stop-opacity="0.12"/>
+      <stop offset="60%" stop-color="#60A5FA" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#090B0E" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="titleGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="65%" stop-color="#E2E8F0"/>
+      <stop offset="100%" stop-color="#94A3B8"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Base & Atmospheric White Smoke -->
+  <rect width="960" height="220" rx="14" fill="url(#bg)"/>
+  <rect width="960" height="220" rx="14" fill="url(#smoke1)"/>
+  <rect width="960" height="220" rx="14" fill="url(#smoke2)"/>
+  <rect x="1" y="1" width="958" height="218" rx="13" fill="none" stroke="#E2E8F0" stroke-opacity="0.14"/>
+
+  <!-- Subtle Tactical Grid -->
+  <g stroke="#E2E8F0" stroke-opacity="0.04" stroke-width="1">
+    <line x1="0" y1="55" x2="960" y2="55"/>
+    <line x1="0" y1="110" x2="960" y2="110"/>
+    <line x1="0" y1="165" x2="960" y2="165"/>
+    <line x1="240" y1="0" x2="240" y2="220"/>
+    <line x1="480" y1="0" x2="480" y2="220"/>
+    <line x1="720" y1="0" x2="720" y2="220"/>
+  </g>
+
+  <!-- Minimalist Ghost Tactical Emblem -->
+  <g transform="translate(88, 52)">
+    <polygon points="56,6 98,28 92,82 56,112 20,82 14,28" fill="#11161F" stroke="#E8EEF2" stroke-opacity="0.82" stroke-width="2"/>
+    <polygon points="30,44 50,52 34,59" fill="#F8FAFC" fill-opacity="0.92"/>
+    <polygon points="82,44 62,52 78,59" fill="#F8FAFC" fill-opacity="0.92"/>
+    <line x1="46" y1="74" x2="46" y2="90" stroke="#CBD5E1" stroke-opacity="0.65" stroke-width="2"/>
+    <line x1="56" y1="70" x2="56" y2="94" stroke="#CBD5E1" stroke-opacity="0.75" stroke-width="2"/>
+    <line x1="66" y1="74" x2="66" y2="90" stroke="#CBD5E1" stroke-opacity="0.65" stroke-width="2"/>
+  </g>
+
+  <!-- Title & Tagline -->
+  <text x="235" y="108" font-family="Inter, Segoe UI, Ubuntu, sans-serif" font-size="54" font-weight="800" letter-spacing="6" fill="url(#titleGrad)">GHOST TOOL</text>
+  <text x="238" y="142" font-family="Inter, Segoe UI, Ubuntu, sans-serif" font-size="16" font-weight="500" letter-spacing="2.2" fill="#94A3B8">ZENMAP-GRADE TERMINAL RECON  ·  PERSONAL LINUX NSM</text>
+  <text x="238" y="172" font-family="monospace" font-size="12" letter-spacing="1.5" fill="#64748B">OVERWATCH · CH 141   |   LOCAL-FIRST · ZERO TELEMETRY · IN THE MIST</text>
+</svg>
