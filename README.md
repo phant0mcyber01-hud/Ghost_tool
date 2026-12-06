@@ -1,6 +1,12 @@
-<div align="center">
+```text
+  #####  #    #   ####   #####  ######     ######  ####   ####  #
+ #       #    #  #    # #         ##         ##   #    # #    # #
+ #  ###  ######  #    #  ####     ##         ##   #    # #    # #
+ #    #  #    #  #    #      #    ##         ##   #    # #    # #
+  #####  #    #   ####  #####     ##         ##    ####   ####  ######
+```
 
-<img src="docs/banner.svg" alt="Ghost Tool — Zenmap-Grade Terminal Recon & Personal Linux NSM" width="100%" />
+<div align="center">
 
 ### **OVERWATCH · CH 141 — Zenmap-Grade Terminal Recon & Personal Network Security Monitor**
 
