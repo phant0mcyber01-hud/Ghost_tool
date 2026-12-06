@@ -173,31 +173,31 @@ class GhostToolTUI(App):
 
             with Vertical(id="workspace-pane"):
                 with TabbedContent(initial="tab-output", id="main-tabs"):
-                    with TabPane("1. Итог проверки", id="tab-output"):
+                    with TabPane("1. Итог", id="tab-output"):
                         yield RichLog(id="scan-log", highlight=False, markup=True, wrap=True)
-                    with TabPane("2. Открытые порты", id="tab-ports"):
+                    with TabPane("2. Порты", id="tab-ports"):
                         with Horizontal(id="ports-toolbar"):
                             yield Input(
                                 placeholder="Поиск: введи порт (443), службу (ssh), устройство или слово КРИТИЧНО...",
                                 id="ports-filter-input",
                             )
                         yield DataTable(id="ports-table", zebra_stripes=True)
-                    with TabPane("3. Карта сети", id="tab-topology"):
+                    with TabPane("3. Карта", id="tab-topology"):
                         yield Static(
                             "Нажми «▶ НАЧАТЬ ПРОВЕРКУ» (F5) или «Учебная сеть» (F6), чтобы построить наглядную карту устройств.",
                             id="topology-view",
                         )
-                    with TabPane("4. Разбор устройства", id="tab-details"):
+                    with TabPane("4. Устройство", id="tab-details"):
                         yield Static(
                             "Выбери любое устройство в списке слева — здесь появится его полная карточка, уровень защиты и советы.",
                             id="host-details-view",
                         )
-                    with TabPane("5. Было / Стало", id="tab-diff"):
+                    with TabPane("5. Было/Стало", id="tab-diff"):
                         yield Static(
                             "Каждая проверка сохраняется локально. При повторной проверке той же цели здесь покажет, какие порты открылись или закрылись.",
                             id="diff-view",
                         )
-                    with TabPane("6. Программы в сети", id="tab-conns"):
+                    with TabPane("6. Программы", id="tab-conns"):
                         with Vertical(id="conns-split"):
                             with Horizontal(id="alerts-toolbar"):
                                 yield Button("✓ Принять тревогу", id="ack-alert-btn")

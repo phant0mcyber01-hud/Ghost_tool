@@ -28,7 +28,7 @@
 
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20Windows-1F2937?style=flat-square)](docs/TECHNICAL_SPECIFICATION.md)
-[![Interface](https://img.shields.io/badge/UI-Textual%20TUI%20%2B%20PySide6%20GUI-E2E8F0?style=flat-square&labelColor=0F172A)](nsm/tui/app.py)
+[![Interface](https://img.shields.io/badge/UI-Zenmap%20Terminal%20TUI%20(Textual)-E2E8F0?style=flat-square&labelColor=0F172A)](nsm/tui/app.py)
 [![Privacy](https://img.shields.io/badge/Telemetry-Zero%20%7C%20Local--First-10B981?style=flat-square)](docs/TECHNICAL_SPECIFICATION.md)
 [![License](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)](LICENSE)
 
@@ -48,8 +48,7 @@
 - **Объяснение каждого порта простыми словами:** вместо сухого `6379/tcp open` программа сразу показывает уровень риска (`🟢 Норма` → `🔴 КРИТИЧНО`), оценку защищённости устройства (`0–100`) и конкретный совет, что закрыть.
 - **TLS / SSL и HTTP Security Inspector:** проверяет версию TLS, срок и доверенность сертификата, заголовки безопасности (`HSTS`, `CSP`, `X-Frame-Options`, `X-Content-Type-Options`) и `<title>` веб-панелей.
 - **«Было / Стало» (Scan Diff):** сохраняет историю проверок в локальную SQLite-базу и при повторном скане подсвечивает новые открытые/закрытые порты.
-- **Встроенный NSM (Network Security Monitor):** отслеживает скорость трафика, соединения процессов, пассивную таблицу устройств (`ip neigh` / ARP), опциональные логи **Zeek** (`conn.log`, `dns.log`) и срабатывает по 7 прозрачным правилам.
-- **Опциональный PySide6 Desktop GUI + System Tray:** полноценное графическое окно с графиками, уведомлениями и экспортом отчётов в `PDF`, `CSV`, `JSON` и `Markdown`.
+- **Встроенный NSM (Network Security Monitor):** отслеживает скорость трафика, соединения процессов, пассивную таблицу устройств (`ip neigh` / ARP), опциональные логи **Zeek** (`conn.log`, `dns.log`) и срабатывает по 7 прозрачным правилам с экспортом отчётов в `JSON`, `CSV`, `Markdown` и `PDF`.
 
 ---
 
@@ -60,7 +59,7 @@
 🟢 БЕЗОПАСНО  │  Устройств: 4  │  Открытых портов: 12  │  Защита: 74/100    Сеть (eth0): ▁▂▃▅▃▂▁ ↓142.3 ↑18.4 КБ/с
 Цель: [ 192.168.1.0/24 ]  [📡 Моя сеть]   Режим: [ ⚡ Быстрая проверка ▼ ]  [ ▶ НАЧАТЬ ПРОВЕРКУ ]  [ 💾 Отчёт ]
 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
- Устройства | Службы        │ [1. Итог проверки] [2. Открытые порты] [3. Карта сети] [4. Разбор] [5. Было/Стало]
+ Устройства | Службы        │ [1. Итог] [2. Порты] [3. Карта] [4. Устройство] [5. Было/Стало] [6. Программы] [❓ Справка]
  ◈ Все устройства (12)      │
  🟢 hesh-gateway.local      │                     [ GHOST TOOL // OVERWATCH — КАРТА СЕТИ ]
     192.168.1.1 · 95/100    │                                        │
@@ -102,7 +101,6 @@ ghost-tool --lan                                  # Автоматически �
 ghost-tool --demo                                 # Учебная сеть (пример из 4 устройств отряда Ghosts)
 ghost-tool --scan 127.0.0.1 --profile local_audit # Быстрая проверка портов этого ПК в консоли
 ghost-tool --scan lan --nmap                      # Использовать системный nmap + анализ рисков Ghost Tool
-ghost-tool --gui                                  # Запустить десктопный GUI (PySide6 + System Tray)
 ```
 
 ### Горячие клавиши в терминальном интерфейсе
@@ -122,7 +120,7 @@ ghost-tool --gui                                  # Запустить деск�
 
 ```mermaid
 flowchart TB
-    UI["Terminal TUI (Textual / Rich) & Desktop GUI (PySide6)"] --> MS["MonitorService & GhostScanner"]
+    UI["Zenmap Terminal TUI (Textual / Rich)"] --> MS["MonitorService & GhostScanner"]
     MS --> NET["Network & Process Collectors (psutil)"]
     MS --> DEV["Device Collector (ip neigh / ARP)"]
     MS --> ZEEK["Zeek Adapter (conn.log, dns.log)"]
@@ -164,7 +162,6 @@ Ghost_tool/
 │   ├── core/                     # Конфигурация XDG, модели данных, Demo Mode
 │   ├── scanner/                  # Гибридный сканер, профили рисков, TLS/HTTP инспектор
 │   ├── tui/                      # Zenmap-подобный терминальный интерфейс (Textual + Rich)
-│   ├── ui/                       # Десктопный GUI на PySide6 + System Tray
 │   ├── collectors/               # psutil (сеть/процессы), ip neigh/ARP, Zeek парсер
 │   ├── analysis/                 # Расчёт скоростей и скользящих средних
 │   ├── detection/                # 7 объяснимых правил обнаружения и cooldown

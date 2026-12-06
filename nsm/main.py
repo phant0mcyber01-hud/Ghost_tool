@@ -1,4 +1,4 @@
-"""Ghost Tool entry point supporting Zenmap-style TUI (default), Rich CLI scan, PySide6 GUI, and headless mode."""
+"""Ghost Tool entry point supporting Zenmap-style TUI (default), Rich CLI scan, and headless mode."""
 
 from __future__ import annotations
 
@@ -20,11 +20,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--demo",
         action="store_true",
         help="Run in offline Demo Mode (simulated Ghost squad topology & telemetry).",
-    )
-    parser.add_argument(
-        "--gui",
-        action="store_true",
-        help="Launch the PySide6 desktop GUI instead of the terminal Zenmap TUI.",
     )
     parser.add_argument(
         "--scan",
@@ -97,18 +92,6 @@ def main(argv: list[str] | None = None) -> int:
             use_nmap=args.nmap,
             export_dir=args.export,
         )
-
-    if args.gui:
-        from PySide6.QtWidgets import QApplication
-        from nsm.ui.main_window import MainWindow
-
-        config = AppConfig(demo_mode=args.demo)
-        service = MonitorService(config=config)
-        app = QApplication(sys.argv)
-        app.setApplicationName("Ghost Tool")
-        window = MainWindow(service)
-        window.show()
-        return app.exec()
 
     # Default: Zenmap-style interactive Terminal UI (Textual if available, Rich fallback otherwise)
     initial_target = "127.0.0.1"

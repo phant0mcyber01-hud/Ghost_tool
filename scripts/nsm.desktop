@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
 Name=Ghost Tool
-Comment=Ghost Tool — Personal Local-First Network Security Monitor for Linux
+Comment=Ghost Tool — Zenmap-Grade Terminal Defensive Scanner & Personal Linux NSM
 Exec=@EXEC@
 Icon=security-high
-Terminal=false
+Terminal=true
 Categories=System;Security;Monitor;
 StartupNotify=true

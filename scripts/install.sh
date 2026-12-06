@@ -17,9 +17,9 @@ mkdir -p "${HOME}/.local/bin" "${DESKTOP_DIR}"
 ln -sf "${APP_DIR}/venv/bin/ghost-tool" "${BIN_GHOST}"
 ln -sf "${APP_DIR}/venv/bin/nsm" "${BIN_NSM}"
 
-sed "s|@EXEC@|${BIN_GHOST} --gui|g" "${SCRIPT_DIR}/nsm.desktop" > "${DESKTOP_DIR}/ghost-tool.desktop"
+sed "s|@EXEC@|${BIN_GHOST}|g" "${SCRIPT_DIR}/nsm.desktop" > "${DESKTOP_DIR}/ghost-tool.desktop"
 
 echo "[Ghost Tool] Installed!"
-echo "  • Terminal Zenmap TUI:  ghost-tool"
+echo "  • Terminal Zenmap UI:   ghost-tool"
 echo "  • Auto-LAN Quick Scan:  ghost-tool --scan lan"
-echo "  • Desktop GUI:          ghost-tool --gui"
+echo "  • Demo Network:         ghost-tool --demo"

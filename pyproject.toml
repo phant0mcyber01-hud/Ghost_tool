@@ -13,8 +13,6 @@ dependencies = [
     "psutil>=5.9.0",
     "rich>=13.7.0",
     "textual>=0.85.0",
-    "PySide6>=6.6.0",
-    "pyqtgraph>=0.13.3",
     "fpdf2>=2.7.0",
 ]
 
