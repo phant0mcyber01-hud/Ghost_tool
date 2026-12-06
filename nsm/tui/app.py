@@ -40,6 +40,12 @@ from nsm.service.monitor_service import MonitorService
 
 _SPARK_CHARS = "▁▂▃▄▅▆▇█"
 
+GHOST_TUI_LOGO = (
+    "[bold #ffffff]▄████ █   █ ▄███▄ ▄████ █████[/]   [bold #cbd5e1]█████ ▄███▄ ▄███▄ █    [/]\n"
+    "[bold #e2e8f0]█  ▄▄ █▀▀▀█ █   █ ▀█▄▄    █  [/]   [bold #94a3b8]  █   █   █ █   █ █    [/]\n"
+    "[bold #cbd5e1]▀███▀ █   █ ▀███▀ ▄▄▄█▀   █  [/]   [bold #64748b]  █   ▀███▀ ▀███▀ ████▄[/]"
+)
+
 HELP_GUIDE_TEXT = """\
 [bold #f8fafc]◈ СПРАВКА GHOST TOOL — ЧТО ЗДЕСЬ ПРОИСХОДИТ (ПРОСТЫМИ СЛОВАМИ)[/]
 
@@ -127,11 +133,13 @@ class GhostToolTUI(App):
 
     def compose(self) -> ComposeResult:
         with Horizontal(id="ghost-banner"):
+            yield Static(GHOST_TUI_LOGO, id="banner-title")
             yield Static(
-                "[bold #f8fafc]◈ GHOST TOOL[/]  [#94a3b8]Проверка безопасности сети, портов и активных программ[/]",
-                id="banner-title",
+                "[bold #e2e8f0]v1.0 · SILENT WATCH[/]\n"
+                "[#94a3b8]Проверка сети, портов и программ[/]\n"
+                "[#64748b]OVERWATCH · CH 141[/]",
+                id="banner-tag",
             )
-            yield Static("OVERWATCH · CH 141", id="banner-tag")
 
         with Horizontal(id="kpi-strip"):
             yield Static(

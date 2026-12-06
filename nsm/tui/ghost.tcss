@@ -6,7 +6,7 @@ Screen {
 }
 
 #ghost-banner {
-    height: 2;
+    height: 4;
     background: #11161f;
     border-bottom: solid #263040;
     padding: 0 2;
@@ -17,11 +17,14 @@ Screen {
     color: #f8fafc;
     text-style: bold;
     width: 1fr;
+    height: 3;
 }
 
 #banner-tag {
     color: #94a3b8;
     width: auto;
+    height: 3;
+    content-align: right middle;
 }
 
 #kpi-strip {
