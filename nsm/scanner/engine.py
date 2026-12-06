@@ -27,6 +27,7 @@ from nsm.scanner.profiles import (
     SCAN_PROFILES,
     ScanProfile,
     get_port_intelligence,
+    severity_ru,
 )
 
 
@@ -210,30 +211,30 @@ def parse_nmap_xml(xml_text: str) -> list[HostScanResult]:
 def render_topology_ascii(result: ScanResult) -> str:
     """Render a clean Zenmap-inspired tactical ASCII/Unicode topology map."""
     if not result.hosts:
-        return "No hosts discovered yet. Run a scan to map the local topology."
+        return "Устройства пока не найдены. Нажми «НАЧАТЬ ПРОВЕРКУ» (F5) или «Учебная сеть» (F6), чтобы построить карту."
 
     lines = [
-        "                     [ GHOST TOOL // OVERWATCH ]",
-        "                                 │",
-        "                      ┌──────────┴──────────┐",
-        f"                      │  Target: {result.target[:12]:<12}│",
-        "                      └──────────┬──────────┘",
-        "                                 │",
+        "                  [ GHOST TOOL // OVERWATCH — КАРТА СЕТИ ]",
+        "                                     │",
+        "                         ┌───────────┴───────────┐",
+        f"                         │  Цель: {result.target[:15]:<15}│",
+        "                         └───────────┬───────────┘",
+        "                                     │",
     ]
     total = len(result.hosts)
     for idx, host in enumerate(result.hosts):
         branch = "└──" if idx == total - 1 else "├──"
         pipe = "   " if idx == total - 1 else "│  "
         label = f"{host.hostname} ({host.ip})" if host.hostname else host.ip
-        risk = host.highest_risk.value
-        ports_str = ", ".join(f"{p.port}/{p.service}" for p in host.ports[:5])
-        if len(host.ports) > 5:
-            ports_str += f" (+{len(host.ports) - 5} more)"
+        risk_txt = severity_ru(host.highest_risk)
+        ports_str = ", ".join(f"{p.port} ({p.service})" for p in host.ports[:4])
+        if len(host.ports) > 4:
+            ports_str += f" (+ещё {len(host.ports) - 4})"
         lines.append(
-            f"  {branch} [●] {label}  |  Score: {host.security_score}/100  |  Risk: {risk}"
+            f"  {branch} [●] {label}  |  Защита: {host.security_score}/100  |  Статус: {risk_txt}"
         )
         lines.append(
-            f"  {pipe}     └─ Open ({len(host.ports)}): {ports_str or 'none'}"
+            f"  {pipe}     └─ Открытые порты ({len(host.ports)}): {ports_str or 'нет открытых портов (тихо)'}"
         )
     return "\n".join(lines)
 
@@ -258,19 +259,19 @@ class GhostScanner:
                 on_log(msg)
 
         cmd_preview = build_command_preview(target, profile.profile_id, prefer_nmap=use_nmap_if_available)
-        log(f"[GHOST] Starting profile: {profile.name}")
-        log(f"[CMD]   {cmd_preview}")
+        log(f"[СТАРТ] Режим: {profile.name} — {profile.description}")
+        log(f"[ЦЕЛЬ]  Проверяем адрес: {target.strip() or '127.0.0.1'}")
 
         if profile.is_demo:
             hosts = self._run_demo_recon_sync(log)
-            engine = "Ghost Demo Recon"
+            engine = "Учебный стенд Ghost Tool"
         elif use_nmap_if_available and shutil.which("nmap"):
             hosts = self._run_nmap_xml_sync(target, profile, log)
-            engine = "Nmap XML + Ghost Risk Engine"
+            engine = "Nmap + Анализ рисков Ghost Tool"
         else:
             effective_target = "127.0.0.1" if profile.profile_id == "local_audit" else target
             hosts = self._run_tcp_scan_sync(effective_target, profile, log)
-            engine = "Ghost Multi-Threaded Engine"
+            engine = "Встроенный сканер Ghost Tool"
 
         duration = time.monotonic() - t0
         result = ScanResult(
@@ -285,8 +286,8 @@ class GhostScanner:
             hosts=hosts,
         )
         log(
-            f"[DONE]  {len(hosts)} host(s), {result.total_open_ports} open port(s) "
-            f"in {duration:.2f}s via {engine}."
+            f"[DONE]  Готово за {duration:.2f} сек: найдено устройств — {len(hosts)}, "
+            f"открытых портов — {result.total_open_ports}."
         )
         return result
 

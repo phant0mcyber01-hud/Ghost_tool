@@ -45,7 +45,7 @@ def test_demo_recon_and_rich_render() -> None:
     console = Console(file=buf, force_terminal=False, width=120)
     render_scan_result(result, console=console)
     output = buf.getvalue()
-    assert "Ports / Hosts, TLS/HTTP Inspection & Defensive Risk Audit" in output
+    assert "Открытые порты и понятный разбор рисков" in output
     assert "Network Topology" in output
 
 
@@ -129,3 +129,20 @@ def test_scan_diff_history_and_dossier_export(tmp_path) -> None:
     local_ip, cidr = detect_local_lan_target()
     assert local_ip
     assert cidr
+
+
+def test_textual_stylesheet_and_tui_import() -> None:
+    try:
+        from pathlib import Path
+        from textual.css.stylesheet import Stylesheet
+        from nsm.tui.app import GhostToolTUI
+
+        css_path = Path(GhostToolTUI.__module__.replace(".", "/")).parent / "ghost.tcss"
+        if not css_path.exists():
+            import nsm.tui.app as tui_mod
+            css_path = Path(tui_mod.__file__).parent / "ghost.tcss"
+        sheet = Stylesheet()
+        sheet.read(css_path)
+        sheet.parse()
+    except ImportError:
+        pass

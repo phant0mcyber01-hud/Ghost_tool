@@ -1,4 +1,4 @@
-"""Zenmap-style scan profiles and defensive port risk knowledge base."""
+"""Zenmap-style scan profiles and plain-language defensive port intelligence (RU)."""
 
 from __future__ import annotations
 
@@ -43,8 +43,8 @@ COMMON_PORTS_INTENSE: tuple[int, ...] = tuple(
 SCAN_PROFILES: dict[str, ScanProfile] = {
     "quick": ScanProfile(
         profile_id="quick",
-        name="Ghost Quick Recon",
-        description="Fast defensive check of high-value ports with banner capture & risk scoring.",
+        name="⚡ Быстрая проверка",
+        description="Быстро проверяет 35 главных портов, определяет программы и оценивает безопасность.",
         ports=COMMON_PORTS_QUICK,
         concurrency=64,
         timeout_sec=0.6,
@@ -53,38 +53,38 @@ SCAN_PROFILES: dict[str, ScanProfile] = {
     ),
     "intense": ScanProfile(
         profile_id="intense",
-        name="Intense Service & Banner",
-        description="Deep service fingerprinting, extended port list, and security posture audit.",
+        name="🔍 Полный разбор",
+        description="Глубокая проверка 70+ портов, веб-сайтов, SSL-сертификатов и баннеров служб.",
         ports=COMMON_PORTS_INTENSE,
         concurrency=80,
         timeout_sec=1.0,
         grab_banners=True,
         nmap_args="-sV -T4 --top-ports 200",
     ),
-    "stealth": ScanProfile(
-        profile_id="stealth",
-        name="Low-Noise Watch",
-        description="Throttled concurrency check for quiet local network verification.",
-        ports=COMMON_PORTS_QUICK,
-        concurrency=12,
-        timeout_sec=1.2,
-        grab_banners=False,
-        nmap_args="-sT -T2 -F",
-    ),
     "local_audit": ScanProfile(
         profile_id="local_audit",
-        name="Local Host Self-Audit",
-        description="Audits exposed listening services on 127.0.0.1 and scores host hardening.",
+        name="🏠 Проверить мой ПК",
+        description="Проверяет этот компьютер (127.0.0.1): какие порты и службы открыты прямо сейчас.",
         ports=COMMON_PORTS_INTENSE,
         concurrency=100,
         timeout_sec=0.35,
         grab_banners=True,
         nmap_args="-sV -T4 127.0.0.1",
     ),
+    "stealth": ScanProfile(
+        profile_id="stealth",
+        name="👻 Тихий обход",
+        description="Медленная и аккуратная проверка без лишней нагрузки на роутер и сеть.",
+        ports=COMMON_PORTS_QUICK,
+        concurrency=12,
+        timeout_sec=1.2,
+        grab_banners=False,
+        nmap_args="-sT -T2 -F",
+    ),
     "demo": ScanProfile(
         profile_id="demo",
-        name="Demo Recon (Offline)",
-        description="Simulates a multi-host local network scan offline with Ghost squad nodes.",
+        name="🎮 Учебная сеть (Ghosts)",
+        description="Наглядный пример домашней сети из 4 устройств (с безопасными и опасными портами).",
         ports=COMMON_PORTS_QUICK,
         concurrency=32,
         timeout_sec=0.1,
@@ -94,38 +94,52 @@ SCAN_PROFILES: dict[str, ScanProfile] = {
     ),
 }
 
-# Service name, Risk severity, Hardening recommendation
+# (Понятное название службы, Уровень риска, Понятное объяснение простыми словами)
 PORT_INTELLIGENCE: dict[int, tuple[str, Severity, str]] = {
-    21: ("ftp", Severity.HIGH, "Plaintext credentials. Prefer SFTP (SSH) and disable FTP."),
-    22: ("ssh", Severity.LOW, "Ensure key-only auth, disable root login, and keep OpenSSH updated."),
-    23: ("telnet", Severity.CRITICAL, "Unencrypted remote shell. Disable Telnet immediately; use SSH."),
-    25: ("smtp", Severity.LOW, "Verify SMTP relay restrictions and TLS enforcement."),
-    53: ("dns", Severity.INFO, "Confirm resolver is bound only to trusted local interfaces."),
-    80: ("http", Severity.LOW, "Unencrypted web traffic. Redirect to HTTPS (443) if sensitive."),
-    135: ("msrpc", Severity.MEDIUM, "Restrict RPC endpoint mapper to local subnet via firewall."),
-    139: ("netbios-ssn", Severity.MEDIUM, "Disable legacy NetBIOS if SMBv3-only is supported."),
-    443: ("https", Severity.INFO, "Verify TLS 1.2/1.3 configuration and valid certificate."),
-    445: ("smb", Severity.HIGH, "Restrict SMB (445) strictly to LAN; disable SMBv1."),
-    1433: ("mssql", Severity.HIGH, "Never expose SQL Server outside trusted internal hosts."),
-    1883: ("mqtt", Severity.MEDIUM, "Enable MQTT authentication and TLS (8883)."),
-    2375: ("docker-api", Severity.CRITICAL, "Unencrypted Docker daemon API grants root-equivalent access! Bind to Unix socket only."),
-    3000: ("http-dev", Severity.LOW, "Development server detected; bind to 127.0.0.1 when not sharing."),
-    3306: ("mysql", Severity.HIGH, "Bind MySQL to 127.0.0.1 unless remote DB access is required."),
-    3389: ("rdp", Severity.HIGH, "Protect RDP with VPN/NLA and strict firewall allowlists."),
-    4444: ("metasploit/c2", Severity.CRITICAL, "Common reverse-shell/C2 port! Verify owning process immediately."),
-    5432: ("postgresql", Severity.HIGH, "Bind PostgreSQL to localhost and enforce scram-sha-256 auth."),
-    5900: ("vnc", Severity.HIGH, "VNC is often unencrypted; tunnel over SSH or restrict to localhost."),
-    6379: ("redis", Severity.CRITICAL, "Redis often lacks auth by default. Bind to 127.0.0.1 and enable ACL/requirepass."),
-    6667: ("irc", Severity.MEDIUM, "Uncommon IRC service; confirm this is intentional."),
-    8000: ("http-alt", Severity.LOW, "Verify whether this local HTTP service needs external exposure."),
-    8080: ("http-proxy", Severity.LOW, "Ensure admin panels or proxies on 8080 require authentication."),
-    8443: ("https-alt", Severity.INFO, "Confirm certificate validity and access control."),
-    9001: ("tor/alt", Severity.MEDIUM, "Uncommon service port; verify owning application."),
-    9200: ("elasticsearch", Severity.HIGH, "Restrict Elasticsearch HTTP API to localhost or enable TLS+auth."),
-    11211: ("memcached", Severity.HIGH, "Bind Memcached to 127.0.0.1 to prevent exposure/amplification."),
-    27017: ("mongodb", Severity.HIGH, "Bind MongoDB to 127.0.0.1 and enable authentication."),
-    31337: ("elite/backdoor", Severity.CRITICAL, "Watchlist port! Inspect associated binary and process immediately."),
+    21: ("ftp (файлы)", Severity.HIGH, "Старая передача файлов без шифрования (пароли видно в сети). Лучше выключить и заменить на SFTP."),
+    22: ("ssh (удалённый вход)", Severity.LOW, "Удалённый доступ к терминалу. Безопасно, если сложный пароль или вход по ключу."),
+    23: ("telnet (устарел!)", Severity.CRITICAL, "КРИТИЧНО: открытый доступ к консоли без шифрования! Срочно отключи Telnet."),
+    25: ("smtp (почта)", Severity.LOW, "Почтовый сервер. Проверь, чтобы через него нельзя было рассылать чужой спам."),
+    53: ("dns (имена сайтов)", Severity.INFO, "Служба перевода адресов сайтов (обычно открыта на домашнем роутере — это норма)."),
+    80: ("http (веб-сайт)", Severity.LOW, "Обычный веб-интерфейс (например, панель роутера) без шифрования HTTPS."),
+    135: ("msrpc (Windows)", Severity.MEDIUM, "Системная служба Windows. Внутри домашней сети допустимо, в интернет открывать нельзя."),
+    139: ("netbios (общие папки)", Severity.MEDIUM, "Старый протокол общих папок Windows. Если не пользуешься общими папками — закрой."),
+    443: ("https (защищённый веб)", Severity.INFO, "Зашифрованный веб-сайт или панель управления. Это безопасный стандарт."),
+    445: ("smb (общие диски)", Severity.HIGH, "Общие папки Windows/Samba. Часто атакуют вирусы-шифровальщики — закрой файрволом от внешней сети!"),
+    1433: ("mssql (база данных)", Severity.HIGH, "База данных SQL Server не должна торчать в общую сеть — оставь доступ только локально."),
+    1883: ("mqtt (умный дом)", Severity.MEDIUM, "Сервер датчиков умного дома без шифрования. Проверь, включён ли пароль."),
+    2375: ("docker-api (КРИТИЧНО)", Severity.CRITICAL, "Открытое управление Docker без защиты — даёт полный доступ к системе! Закрой немедленно."),
+    3000: ("dev-сервер (разработка)", Severity.LOW, "Локальный сайт разработчика (Node/React). Закрой после завершения работы."),
+    3306: ("mysql (база данных)", Severity.HIGH, "База данных MySQL открыта по сети. Привяжи её к 127.0.0.1, если доступ извне не нужен."),
+    3389: ("rdp (удалённый стол)", Severity.HIGH, "Удалённый рабочий стол Windows. Защити сложным паролем и никогда не открывай напрямую в интернет."),
+    4444: ("подозрительный порт", Severity.CRITICAL, "КРИТИЧНО: порт 4444 часто используют трояны и удалённые шеллы! Срочно проверь, какая программа его держит."),
+    5000: ("локальный веб-сервис", Severity.LOW, "Локальное веб-приложение (Python/Flask/UPnP). Убедись, что ты сам его запустил."),
+    5432: ("postgresql (база данных)", Severity.HIGH, "База PostgreSQL доступна по сети. Ограничь доступ только для своего ПК (127.0.0.1)."),
+    5900: ("vnc (удалённый экран)", Severity.HIGH, "Удалённое управление экраном (часто слабая защита). Разрешай только через VPN/SSH."),
+    6379: ("redis (база без пароля!)", Severity.CRITICAL, "КРИТИЧНО: база Redis часто работает вообще без пароля! Закрой порт 6379 от сети."),
+    6667: ("irc-чат", Severity.MEDIUM, "Редкий протокол чата (иногда используется ботнетами). Проверь программу."),
+    8000: ("альт. веб-сервер", Severity.LOW, "Дополнительный веб-сервер или тестовый сайт."),
+    8080: ("веб-панель / прокси", Severity.LOW, "Альтернативный веб-порт или прокси. Убедись, что вход на панель закрыт паролем."),
+    8443: ("https-панель", Severity.INFO, "Защищённая веб-панель управления."),
+    9001: ("нестандартный сервис", Severity.MEDIUM, "Редкий сетевой порт (Tor / локальная служба). Проверь в списке соединений, чей он."),
+    9200: ("elasticsearch", Severity.HIGH, "Поисковая база открыта в сеть. Закрой доступ снаружи и включи авторизацию."),
+    11211: ("memcached", Severity.HIGH, "Кэш-сервер открыт по сети — привяжи только к 127.0.0.1."),
+    27017: ("mongodb (база данных)", Severity.HIGH, "База MongoDB открыта по сети. Обязательно включи пароль и закрой внешний доступ."),
+    31337: ("хакерский порт!", Severity.CRITICAL, "КРИТИЧНО: классический порт бэкдоров! Немедленно проверь процесс во вкладке «Соединения ПК»."),
 }
+
+
+SEVERITY_RU_LABEL: dict[Severity, str] = {
+    Severity.INFO: "Норма",
+    Severity.LOW: "Низкий риск",
+    Severity.MEDIUM: "Внимание",
+    Severity.HIGH: "Опасно",
+    Severity.CRITICAL: "КРИТИЧНО",
+}
+
+
+def severity_ru(sev: Severity) -> str:
+    return SEVERITY_RU_LABEL.get(sev, sev.value)
 
 
 def get_port_intelligence(port: int, detected_service: str = "") -> tuple[str, Severity, str]:
@@ -133,7 +147,7 @@ def get_port_intelligence(port: int, detected_service: str = "") -> tuple[str, S
         svc, sev, hint = PORT_INTELLIGENCE[port]
         return detected_service or svc, sev, hint
     return (
-        detected_service or "unknown",
+        detected_service or "неизвестная служба",
         Severity.INFO,
-        "Verify whether this listening port is required by an expected service.",
+        "Обычный или редкий порт. Если не знаешь эту программу — посмотри вкладку «Соединения ПК».",
     )

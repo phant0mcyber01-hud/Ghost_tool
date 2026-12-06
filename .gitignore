@@ -9,4 +9,5 @@ build/
 *.db
 *.db-shm
 *.db-wal
+ghost_scan_*
 .DS_Store
